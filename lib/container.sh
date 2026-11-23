@@ -31,14 +31,17 @@ container_platform_recover() {
     fail "The Podman engine could not be started." 125
 }
 
-# Usage: container_run [--mount HOST_PATH TARGET] [--writable] [--interactive] IMAGE [ARG...]
+# Usage: container_run [--mount HOST_PATH TARGET] [--env NAME=VALUE] [--tmpfs SPEC] [--writable] [--interactive] [--allow-network] IMAGE [ARG...]
 container_run() {
   command -v podman >/dev/null 2>&1 ||
     fail "Podman is not installed or is not available on PATH." 127
 
   local mounts=()
+  local env_options=()
   local mount_mode="ro"
   local stdin_options=()
+  local network_options=(--network none)
+  local tmpfs_options=()
 
   while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -46,12 +49,24 @@ container_run() {
         mounts+=(--volume "$(to_host_path "$2"):$3")
         shift 3
         ;;
+      --env)
+        env_options+=(--env "$2")
+        shift 2
+        ;;
+      --tmpfs)
+        tmpfs_options+=(--tmpfs "$2")
+        shift 2
+        ;;
       --writable)
         mount_mode="rw"
         shift
         ;;
       --interactive)
         stdin_options=(--interactive)
+        shift
+        ;;
+      --allow-network)
+        network_options=()
         shift
         ;;
       --)
@@ -71,44 +86,23 @@ container_run() {
   host_workspace="$(to_host_path "$(pwd)")"
 
   local podman_args=(run --rm --pull=missing
-    --network none
+    "${network_options[@]}"
     --read-only
     --cap-drop all
     --security-opt no-new-privileges
     --pids-limit 128
     --tmpfs "/tmp:rw,noexec,nosuid,nodev,size=64m"
+    "${tmpfs_options[@]}"
+    "${env_options[@]}"
     "${stdin_options[@]}"
     "${mounts[@]}"
     --volume "$host_workspace:/workspace:$mount_mode"
     --workdir /workspace
     "$image" "$@")
 
-  local error_file
-  error_file="$(mktemp "${TMPDIR:-/tmp}/cli-tools.XXXXXX")" ||
-    fail "Could not create a temporary error file." 74
+  if ! podman info >/dev/null 2>&1; then
+    container_platform_recover
+  fi
 
-  local attempt=0
-  local run_error
-  while true; do
-    if podman "${podman_args[@]}" 2>"$error_file"; then
-      rm -f -- "$error_file"
-      return 0
-    else
-      run_error=$?
-    fi
-
-    if [ "$attempt" -eq 1 ] ||
-      ! grep -Eiq 'cannot connect to Podman|unable to connect to Podman|connection refused' "$error_file"; then
-      cat -- "$error_file" >&2
-      rm -f -- "$error_file"
-      return "$run_error"
-    fi
-
-    if ! container_platform_recover; then
-      cat -- "$error_file" >&2
-      rm -f -- "$error_file"
-      return 125
-    fi
-    attempt=1
-  done
+  podman "${podman_args[@]}"
 }
