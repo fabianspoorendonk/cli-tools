@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+# Command configuration
+command_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+# Container configuration
+container_image="docker.io/aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb" # 0.76.2
+
+# Container command arguments
+container_command_args=("$@")
+
+# Scans that use the vulnerability database need network access to download it.
+container_run_options=()
+case "${1:-}" in
+  fs|image|rootfs|repo|sbom|vm)
+    container_run_options=(--allow-network --tmpfs "/cache:rw,nosuid,nodev,size=4g" --env TMPDIR=/cache)
+    container_command_args=("$1" --cache-dir /cache "${@:2}")
+    # Corporate TLS interception re-signs traffic with a private CA chain.
+    # Point TRIVY_CA_BUNDLE at a PEM bundle holding the intercepting intermediates and root.
+    ca_bundle="${TRIVY_CA_BUNDLE:-$HOME/.certs/zscaler-root-ca.pem}"
+    if [ -f "$ca_bundle" ]; then
+      container_run_options+=(--mount "$ca_bundle" /certs/ca.pem --env SSL_CERT_FILE=/certs/ca.pem)
+    fi
+    ;;
+esac
+
+# Trivy writes -o output from inside the container; mount only its directory read-write.
+for ((i = 0; i < ${#container_command_args[@]}; i++)); do
+  case "${container_command_args[i]}" in
+    -o|--output)
+      output_path="${container_command_args[i + 1]:-}"
+      if [ -z "$output_path" ]; then
+        echo "trivy: $1 --output needs a file path." >&2
+        exit 2
+      fi
+      output_dir="$(cd -- "$(dirname -- "$output_path")" 2>/dev/null && pwd)" || {
+        echo "trivy: output directory for $output_path does not exist." >&2
+        exit 2
+      }
+      container_run_options+=(--mount "$output_dir" /output)
+      container_command_args[i + 1]="/output/$(basename -- "$output_path")"
+      break
+      ;;
+  esac
+done
+
+# Run container
+# shellcheck source=lib/container.sh
+source "$command_dir/../lib/container.sh"
+container_run "${container_run_options[@]}" "$container_image" "${container_command_args[@]}" 

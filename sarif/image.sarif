@@ -1,0 +1,110 @@
+{
+  "version": "2.1.0",
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "fullName": "Trivy Vulnerability Scanner",
+          "informationUri": "https://github.com/aquasecurity/trivy",
+          "name": "Trivy",
+          "rules": [
+            {
+              "id": "CVE-2026-107891",
+              "name": "OsPackageVulnerability",
+              "shortDescription": {
+                "text": "musl: musl: Arbitrary code execution via integer overflow in regcomp"
+              },
+              "fullDescription": {
+                "text": "musl libc before 1.2.7, when an untrusted regular expression is used with regcomp, has multiple integer overflows, possibly leading to incorrect allocation sizes and out-of-bounds heap writes."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "helpUri": "https://avd.aquasec.com/nvd/cve-2026-107891",
+              "help": {
+                "text": "Vulnerability CVE-2026-107891\nSeverity: HIGH\nPackage: musl-utils\nFixed Version: 1.2.5-r4\nLink: [CVE-2026-107891](https://avd.aquasec.com/nvd/cve-2026-107891)\nmusl libc before 1.2.7, when an untrusted regular expression is used with regcomp, has multiple integer overflows, possibly leading to incorrect allocation sizes and out-of-bounds heap writes.",
+                "markdown": "**Vulnerability CVE-2026-107891**\n| Severity | Package | Fixed Version | Link |\n| --- | --- | --- | --- |\n|HIGH|musl-utils|1.2.5-r4|[CVE-2026-107891](https://avd.aquasec.com/nvd/cve-2026-107891)|\n\nmusl libc before 1.2.7, when an untrusted regular expression is used with regcomp, has multiple integer overflows, possibly leading to incorrect allocation sizes and out-of-bounds heap writes."
+              },
+              "properties": {
+                "precision": "very-high",
+                "security-severity": "8.0",
+                "tags": [
+                  "vulnerability",
+                  "security",
+                  "HIGH"
+                ]
+              }
+            }
+          ],
+          "version": "0.76.2"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "CVE-2026-107891",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "Package: musl\nInstalled Version: 1.2.5-r3\nVulnerability CVE-2026-107891\nSeverity: HIGH\nFixed Version: 1.2.5-r4\nLink: [CVE-2026-107891](https://avd.aquasec.com/nvd/cve-2026-107891)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/workspace/.scan-image/image.tar",
+                  "uriBaseId": "ROOTPATH"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1,
+                  "endLine": 1,
+                  "endColumn": 1
+                }
+              },
+              "message": {
+                "text": "/workspace/.scan-image/image.tar: musl@1.2.5-r3"
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CVE-2026-107891",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "Package: musl-utils\nInstalled Version: 1.2.5-r3\nVulnerability CVE-2026-107891\nSeverity: HIGH\nFixed Version: 1.2.5-r4\nLink: [CVE-2026-107891](https://avd.aquasec.com/nvd/cve-2026-107891)"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "/workspace/.scan-image/image.tar",
+                  "uriBaseId": "ROOTPATH"
+                },
+                "region": {
+                  "startLine": 1,
+                  "startColumn": 1,
+                  "endLine": 1,
+                  "endColumn": 1
+                }
+              },
+              "message": {
+                "text": "/workspace/.scan-image/image.tar: musl-utils@1.2.5-r3"
+              }
+            }
+          ]
+        }
+      ],
+      "columnKind": "utf16CodeUnits",
+      "properties": {
+        "imageID": "sha256:bf8527eb54c3680e728d5b4b383a8ba730d72dae7236fbc8dff97ed6b224a731",
+        "imageName": "/workspace/.scan-image/image.tar",
+        "repoDigests": null,
+        "repoTags": [
+          "localhost/trivy-fixture:latest"
+        ]
+      }
+    }
+  ]
+}
